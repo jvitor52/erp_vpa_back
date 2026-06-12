@@ -1,0 +1,167 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Empresa {
+  id        String @id @default(uuid())
+  nome      String
+  documento String @unique
+
+  usuarios Usuario[]
+  clientes Cliente[]
+  produtos Produto[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+  perfils      Perfil[]
+}
+
+model Usuario {
+  id String @id @default(uuid())
+
+  nome  String
+  email String
+  senha String
+
+  ativo Boolean @default(true)
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  perfis UsuarioPerfil[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([empresaId, email])
+}
+
+model Perfil {
+  id String @id @default(uuid())
+
+  nome      String
+  descricao String?
+  slug      String
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  usuarios   UsuarioPerfil[]
+  permissoes PerfilPermissao[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  @@unique([empresaId, slug])
+}
+
+model UsuarioPerfil {
+  usuarioId String
+  perfilId  String
+
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+  perfil  Perfil  @relation(fields: [perfilId], references: [id])
+
+  @@id([usuarioId, perfilId])
+}
+
+model Permissao {
+  id String @id @default(uuid())
+
+  codigo    String @unique
+  descricao String
+
+  perfis PerfilPermissao[]
+
+  criadoEm DateTime @default(now())
+}
+
+model PerfilPermissao {
+  perfilId    String
+  permissaoId String
+
+  perfil    Perfil    @relation(fields: [perfilId], references: [id])
+  permissao Permissao @relation(fields: [permissaoId], references: [id])
+
+  @@id([perfilId, permissaoId])
+}
+
+model Estado {
+  id   String @id @default(uuid())
+  nome String
+  uf   String @unique
+
+  cidades Cidade[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model Cidade {
+  id   String @id @default(uuid())
+  nome String
+
+  estadoId String
+  estado   Estado @relation(fields: [estadoId], references: [id])
+
+  clientes Cliente[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model Cliente {
+  id String @id @default(uuid())
+
+  nome      String
+  documento String?
+  telefone  String?
+  email     String?
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  cidadeId String?
+  cidade   Cidade? @relation(fields: [cidadeId], references: [id])
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model UnidadeMedida {
+  id String @id @default(uuid())
+
+  descricao String
+  sigla     String
+
+  produtos Produto[]
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
+
+model Produto {
+  id String @id @default(uuid())
+
+  codigo    String?
+  descricao String
+
+  precoVenda Decimal @db.Decimal(10, 2)
+  precoCusto Decimal @db.Decimal(10, 2)
+
+  estoque Decimal @default(0) @db.Decimal(10, 2)
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id])
+
+  unidadeId     String
+  unidadeMedida UnidadeMedida @relation(fields: [unidadeId], references: [id])
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+}
